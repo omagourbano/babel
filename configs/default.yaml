@@ -1,0 +1,54 @@
+# Configuração padrão do Babel.
+# Otimizada para RTX 4060 8GB (Laptop) — ~7GB úteis.
+# Copie para configs/local.yaml para personalizar sem editar este arquivo.
+
+asr:
+  backend: faster_whisper
+  # large-v3-turbo: MULTILÍNGUE e rápido (~8x mais que large-v3). Não use os
+  # modelos "distil-*": são só inglês e embolam outros idiomas.
+  model: large-v3-turbo
+  device: cuda
+  precision: int8_float16
+  language: null              # null = auto; fixe (ex: pt) se sempre fala o mesmo idioma
+
+mt:
+  backend: nllb               # "nllb" (rápido) | "llm" (mais natural)
+  model: facebook/nllb-200-distilled-600M
+  device: cuda
+  precision: int8
+  # Opções do backend "llm" (Gemma-2-2B it via llama.cpp):
+  llm_repo: bartowski/gemma-2-2b-it-GGUF
+  llm_file: gemma-2-2b-it-Q5_K_M.gguf
+  llm_dir: null               # ex: E:\babel-env\models\gemma
+  n_gpu_layers: -1            # -1 = tudo na GPU
+  n_ctx: 2048
+  temperature: 0.3
+
+tts:
+  backend: xtts
+  model: tts_models/multilingual/multi-dataset/xtts_v2
+  device: cuda
+  voice_reference: null       # ex: voices/minha_voz.wav
+  streaming: true
+
+vram:
+  budget_mb: 7000
+  unload_idle_after: 0.0      # 0 = mantém tudo carregado (mais rápido)
+
+audio:
+  # Índice (ver `babel devices`) ou trecho do nome. null = padrão do sistema.
+  input_device: null          # seu microfone
+  output_device: null         # ex: "CABLE Input" -> vira microfone no Teams/Zoom
+
+meeting:                      # modo bidirecional (babel meeting)
+  peer_language: en           # idioma da outra pessoa
+  my_language: pt             # seu idioma
+  monitor_device: null        # saída a capturar via loopback (null = fone padrão)
+  incoming_mode: audio_caption  # audio_caption | caption | audio
+  peer_voice: Ana Florence    # voz para a tradução da outra pessoa
+  hotkey: <f8>                # atalho global p/ alternar tradução ⇄ original
+  start_translating: true     # começa traduzindo (false = começa no original)
+
+pipeline:
+  target_language: en         # PT->EN por padrão
+  queue_size: 8

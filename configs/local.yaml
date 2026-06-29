@@ -1,0 +1,14 @@
+# Config local desta máquina (gitignored). Sobrepõe o default.yaml.
+# C: está cheio -> direciona pesos/caches para o E:.
+
+tts:
+  model_dir: E:\babel-env\models\xtts
+  speaker: Craig Gutsy         # voz embutida americana (precede voice_reference)
+  voice_reference: E:\babel-env\voices\minha_voz.wav
+
+asr:
+  language: pt                 # você fala português -> fixa o idioma de origem
+
+mt:
+  # backend: llm               # descomente para usar Gemma (tradução natural)
+  llm_dir: E:\babel-env\models\gemma

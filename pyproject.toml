@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "babel-rt"
+version = "0.0.1"
+description = "Tradutor fala-a-fala em tempo real, offline, com clonagem de voz"
+readme = "README.md"
+requires-python = ">=3.10,<3.12"
+license = { file = "LICENSE" }
+authors = [{ name = "Babel contributors" }]
+keywords = ["translation", "tts", "asr", "voice-cloning", "offline", "real-time"]
+
+# Núcleo leve. Os backends pesados (torch, whisper, xtts) ficam em extras
+# para manter a instalação base rápida e o footprint controlado.
+dependencies = [
+    "pydantic>=2.6",
+    "pyyaml>=6.0",
+    "numpy>=1.24",
+    "rich>=13.0",          # CLI amigável
+    "typer>=0.12",         # comandos
+]
+
+[project.optional-dependencies]
+# ASR — fala -> texto
+asr = ["faster-whisper>=1.0", "silero-vad>=5.1", "sounddevice>=0.4.6", "soundcard>=0.4.3", "pynput>=1.7"]
+
+# Tradução — modo rápido (NLLB) e modo natural (LLM)
+# transformers<5: o 5.x removeu símbolos usados pelo coqui-tts (isin_mps_friendly).
+mt = ["ctranslate2>=4.0", "transformers>=4.57,<5", "sentencepiece>=0.2"]
+# Para GPU, instale a wheel CUDA:
+#   pip install llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cu124
+mt-llm = ["llama-cpp-python>=0.3"]
+
+# TTS — voz natural + clonagem (fork mantido da Coqui)
+tts = ["coqui-tts>=0.27", "transformers>=4.57,<5", "soundfile>=0.12"]
+
+# Web UI (painel ao vivo)
+web = ["fastapi>=0.110", "uvicorn[standard]>=0.29"]
+
+# Tudo
+all = [
+    "babel-rt[asr,mt,tts,web]",
+]
+
+dev = ["pytest>=8.0", "ruff>=0.4", "black>=24.0"]
+
+[project.scripts]
+babel = "babel.cli:app"
+
+[tool.setuptools.packages.find]
+include = ["babel*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.black]
+line-length = 100

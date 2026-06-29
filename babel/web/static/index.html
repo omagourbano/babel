@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>🗼 Babel</title>
+  <style>
+    :root {
+      --bg: #0f1117; --panel: #1a1d27; --border: #2a2e3b;
+      --txt: #e6e8ee; --dim: #8b90a0; --accent: #6c8cff; --ok: #3ecf8e; --warn: #f5a623;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg); color: var(--txt); height: 100vh; display: flex; flex-direction: column;
+    }
+    header {
+      padding: 16px 24px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 16px;
+    }
+    h1 { font-size: 20px; margin: 0; font-weight: 650; }
+    .controls { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+    select, button {
+      font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel); color: var(--txt); cursor: pointer;
+    }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    button.stop { background: #e0556a; border-color: #e0556a; color: #fff; }
+    button:disabled { opacity: .5; cursor: default; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--dim); display: inline-block; }
+    .dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .dot.loading { background: var(--warn); animation: pulse 1s infinite; }
+    @keyframes pulse { 50% { opacity: .3; } }
+    #status { font-size: 13px; color: var(--dim); display: flex; align-items: center; gap: 8px; }
+    main { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+    .empty { color: var(--dim); text-align: center; margin-top: 80px; font-size: 15px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 18px; animation: in .25s ease;
+    }
+    @keyframes in { from { opacity: 0; transform: translateY(6px); } }
+    .src { color: var(--dim); font-size: 14px; }
+    .tgt { font-size: 17px; margin-top: 4px; }
+    .meta { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .badge { font-size: 11px; color: var(--dim); background: #0d0f15; border: 1px solid var(--border);
+             padding: 2px 8px; border-radius: 999px; }
+    .lang { font-size: 11px; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🗼 Babel <span style="color:var(--dim);font-weight:400">· tradutor ao vivo</span></h1>
+    <div class="controls">
+      <span id="status"><span class="dot" id="dot"></span><span id="statusText">conectando…</span></span>
+      <label style="font-size:13px;color:var(--dim)">para</label>
+      <select id="lang">
+        <option value="en">Inglês</option>
+        <option value="pt">Português</option>
+        <option value="es">Espanhol</option>
+        <option value="fr">Francês</option>
+        <option value="it">Italiano</option>
+      </select>
+      <button id="toggle" class="primary" disabled>Iniciar</button>
+    </div>
+  </header>
+  <main id="feed">
+    <div class="empty" id="empty">Clique em <b>Iniciar</b> e comece a falar. As traduções aparecem aqui.</div>
+  </main>
+
+  <script>
+    const dot = document.getElementById('dot');
+    const statusText = document.getElementById('statusText');
+    const toggle = document.getElementById('toggle');
+    const langSel = document.getElementById('lang');
+    const feed = document.getElementById('feed');
+    const empty = document.getElementById('empty');
+    let running = false;
+
+    const LANGS = { en:'EN', pt:'PT', es:'ES', fr:'FR', it:'IT' };
+
+    function setStatus(state) {
+      dot.className = 'dot' + (state === 'on' ? ' on' : state === 'loading' ? ' loading' : '');
+      statusText.textContent = { on:'ao vivo', loading:'carregando modelos…', off:'parado', conn:'conectando…' }[state] || state;
+    }
+
+    function setRunning(on) {
+      running = on;
+      toggle.textContent = on ? 'Parar' : 'Iniciar';
+      toggle.className = on ? 'stop' : 'primary';
+      toggle.disabled = false;
+      langSel.disabled = on;
+      setStatus(on ? 'on' : 'off');
+    }
+
+    function addCard(ev) {
+      if (empty) empty.remove();
+      const t = ev.timings || {};
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="src"><span class="lang">${LANGS[ev.src_lang]||ev.src_lang||''}</span> ${escapeHtml(ev.source)}</div>
+        <div class="tgt"><span class="lang">${LANGS[ev.tgt_lang]||ev.tgt_lang||''}</span> ${escapeHtml(ev.translation)}</div>
+        <div class="meta">
+          <span class="badge">ASR ${fmt(t.asr)}</span>
+          <span class="badge">trad ${fmt(t.mt)}</span>
+          <span class="badge">TTS ${fmt(t.tts)}</span>
+          <span class="badge">total ${fmt(t.total)}</span>
+        </div>`;
+      feed.appendChild(card);
+      feed.scrollTop = feed.scrollHeight;
+    }
+    const fmt = (x) => (x == null ? '—' : x.toFixed(2) + 's');
+    const escapeHtml = (s) => (s||'').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+    const ws = new WebSocket(`ws://${location.host}/ws`);
+    ws.onopen = () => setStatus('off');
+    ws.onclose = () => { setStatus('conn'); toggle.disabled = true; };
+    ws.onmessage = (e) => {
+      const m = JSON.parse(e.data);
+      if (m.type === 'state') {
+        if (m.target) langSel.value = m.target;
+        if (!m.has_voice) statusText.textContent = 'sem voz definida (configure tts.voice_reference)';
+        setRunning(!!m.running);
+        toggle.disabled = false;
+      } else if (m.type === 'status') {
+        if (m.loading) { setStatus('loading'); toggle.disabled = true; }
+        if (m.running !== undefined) setRunning(m.running);
+      } else if (m.type === 'utterance') {
+        addCard(m);
+      }
+    };
+
+    toggle.onclick = () => {
+      if (running) {
+        ws.send(JSON.stringify({ action: 'stop' }));
+      } else {
+        toggle.disabled = true;
+        ws.send(JSON.stringify({ action: 'start', target: langSel.value }));
+      }
+    };
+  </script>
+</body>
+</html>
