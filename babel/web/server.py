@@ -68,6 +68,7 @@ class BabelSession:
             m.peer_language = c["peer_language"]
         if c.get("my_language"):
             m.my_language = c["my_language"]
+            self.cfg.asr.language = c["my_language"]  # força o ASR da sua direção
         if c.get("incoming_mode"):
             m.incoming_mode = c["incoming_mode"]
 
