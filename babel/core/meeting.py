@@ -48,7 +48,7 @@ class MeetingEngine:
         self,
         cfg: BabelConfig,
         stages: Stages,
-        on_caption: Callable[[str, str, str], None],
+        on_caption: Callable[[str, str, str, dict], None],
         on_toggle: Optional[Callable[[bool], None]] = None,
     ) -> None:
         self.cfg = cfg
@@ -206,11 +206,15 @@ class MeetingEngine:
 
     def _process(self, audio, d: _Direction) -> None:
         """Processa uma frase numa direção (ASR -> MT -> legenda -> TTS)."""
+        t0 = time.monotonic()
         transcript = self.asr.transcribe(audio, lang=d.src_lang)
         if not transcript.text.strip():
             return
+        t_asr = time.monotonic() - t0
+        t1 = time.monotonic()
         translation = self.mt.translate(transcript, d.tgt_lang)
-        self.on_caption(d.name, transcript.text, translation.text)
+        t_mt = time.monotonic() - t1
+        self.on_caption(d.name, transcript.text, translation.text, {"asr": t_asr, "mt": t_mt})
 
         if not d.play_audio:
             return

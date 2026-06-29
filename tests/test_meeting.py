@@ -47,7 +47,7 @@ def _engine():
     caps = []
     eng = MeetingEngine(
         cfg, Stages(asr=FakeASR(), mt=FakeMT(), tts=FakeTTS()),
-        on_caption=lambda d, s, t: caps.append((d, s, t)),
+        on_caption=lambda d, s, t, tm: caps.append((d, s, t)),
     )
     return eng, caps
 

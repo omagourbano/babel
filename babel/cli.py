@@ -404,7 +404,7 @@ def meeting(
 
     show_in_caption = m.incoming_mode in ("caption", "audio_caption")
 
-    def on_caption(direction: str, source: str, translated: str) -> None:
+    def on_caption(direction: str, source: str, translated: str, timings: dict) -> None:
         if direction == "out":
             console.print(f"[cyan]🗣️  você[/] [dim]({source})[/] → [bold]{translated}[/]")
         elif show_in_caption:

@@ -3,141 +3,233 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>🗼 Babel</title>
+  <title>🗼 Babel — painel de reunião</title>
   <style>
     :root {
-      --bg: #0f1117; --panel: #1a1d27; --border: #2a2e3b;
-      --txt: #e6e8ee; --dim: #8b90a0; --accent: #6c8cff; --ok: #3ecf8e; --warn: #f5a623;
+      --bg: #0e1015; --panel: #181b24; --panel2: #1f232f; --border: #2b3040;
+      --txt: #e7e9f0; --dim: #8b90a3; --accent: #6c8cff;
+      --ok: #3ecf8e; --warn: #f5b13d; --you: #57b6ff; --other: #c77dff;
     }
     * { box-sizing: border-box; }
     body {
-      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       background: var(--bg); color: var(--txt); height: 100vh; display: flex; flex-direction: column;
     }
     header {
-      padding: 16px 24px; border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; gap: 16px;
+      display: flex; align-items: center; gap: 16px; padding: 14px 22px;
+      border-bottom: 1px solid var(--border); background: var(--panel);
     }
-    h1 { font-size: 20px; margin: 0; font-weight: 650; }
-    .controls { margin-left: auto; display: flex; align-items: center; gap: 12px; }
-    select, button {
-      font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--panel); color: var(--txt); cursor: pointer;
-    }
-    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
-    button.stop { background: #e0556a; border-color: #e0556a; color: #fff; }
-    button:disabled { opacity: .5; cursor: default; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--dim); display: inline-block; }
+    h1 { font-size: 18px; margin: 0; font-weight: 650; }
+    h1 small { color: var(--dim); font-weight: 400; }
+    #status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--dim); }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--dim); }
     .dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
     .dot.loading { background: var(--warn); animation: pulse 1s infinite; }
     @keyframes pulse { 50% { opacity: .3; } }
-    #status { font-size: 13px; color: var(--dim); display: flex; align-items: center; gap: 8px; }
-    main { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
-    .empty { color: var(--dim); text-align: center; margin-top: 80px; font-size: 15px; }
-    .card {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
-      padding: 14px 18px; animation: in .25s ease;
+    .spacer { flex: 1; }
+    button {
+      font: inherit; font-weight: 600; padding: 9px 18px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--panel2); color: var(--txt); cursor: pointer;
+      transition: filter .15s;
     }
+    button:hover:not(:disabled) { filter: brightness(1.15); }
+    button:disabled { opacity: .45; cursor: default; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.stop { background: #e0556a; border-color: #e0556a; color: #fff; }
+
+    main { flex: 1; overflow-y: auto; padding: 20px 22px; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px; margin-bottom: 18px;
+    }
+    .field { background: var(--panel); border: 1px solid var(--border); border-radius: 11px; padding: 12px 14px; }
+    .field label { display: block; font-size: 12px; color: var(--dim); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
+    .field select {
+      width: 100%; font: inherit; padding: 8px 10px; border-radius: 7px;
+      background: var(--panel2); color: var(--txt); border: 1px solid var(--border);
+    }
+    .field.hot label { color: var(--accent); }
+
+    /* Hot swap */
+    .swap-wrap { display: none; margin: 4px 0 20px; }
+    .swap-wrap.show { display: block; }
+    .swap {
+      width: 100%; padding: 18px; border-radius: 14px; border: 2px solid var(--ok);
+      background: linear-gradient(180deg, rgba(62,207,142,.16), rgba(62,207,142,.05));
+      color: var(--txt); font-size: 18px; font-weight: 700; cursor: pointer; text-align: center;
+    }
+    .swap.original { border-color: var(--warn); background: linear-gradient(180deg, rgba(245,177,61,.16), rgba(245,177,61,.05)); }
+    .swap .sub { display: block; font-size: 12px; font-weight: 400; color: var(--dim); margin-top: 4px; }
+
+    .feed { display: flex; flex-direction: column; gap: 12px; }
+    .empty { color: var(--dim); text-align: center; margin-top: 40px; font-size: 14px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-left-width: 3px;
+            border-radius: 11px; padding: 12px 16px; animation: in .2s ease; }
+    .card.you { border-left-color: var(--you); }
+    .card.other { border-left-color: var(--other); }
     @keyframes in { from { opacity: 0; transform: translateY(6px); } }
-    .src { color: var(--dim); font-size: 14px; }
-    .tgt { font-size: 17px; margin-top: 4px; }
-    .meta { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
-    .badge { font-size: 11px; color: var(--dim); background: #0d0f15; border: 1px solid var(--border);
+    .who { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+    .card.you .who { color: var(--you); }
+    .card.other .who { color: var(--other); }
+    .src { color: var(--dim); font-size: 13px; margin-top: 2px; }
+    .tgt { font-size: 16px; margin-top: 3px; }
+    .badges { margin-top: 7px; display: flex; gap: 6px; }
+    .badge { font-size: 10px; color: var(--dim); background: var(--bg); border: 1px solid var(--border);
              padding: 2px 8px; border-radius: 999px; }
-    .lang { font-size: 11px; text-transform: uppercase; color: var(--accent); font-weight: 600; }
   </style>
 </head>
 <body>
   <header>
-    <h1>🗼 Babel <span style="color:var(--dim);font-weight:400">· tradutor ao vivo</span></h1>
-    <div class="controls">
-      <span id="status"><span class="dot" id="dot"></span><span id="statusText">conectando…</span></span>
-      <label style="font-size:13px;color:var(--dim)">para</label>
-      <select id="lang">
-        <option value="en">Inglês</option>
-        <option value="pt">Português</option>
-        <option value="es">Espanhol</option>
-        <option value="fr">Francês</option>
-        <option value="it">Italiano</option>
-      </select>
-      <button id="toggle" class="primary" disabled>Iniciar</button>
-    </div>
+    <h1>🗼 Babel <small>· painel de reunião</small></h1>
+    <span id="status"><span class="dot" id="dot"></span><span id="statusText">conectando…</span></span>
+    <span class="spacer"></span>
+    <button id="toggleRun" class="primary" disabled>Iniciar</button>
   </header>
-  <main id="feed">
-    <div class="empty" id="empty">Clique em <b>Iniciar</b> e comece a falar. As traduções aparecem aqui.</div>
+
+  <main>
+    <div class="grid" id="settings">
+      <div class="field"><label>🎤 Microfone (você)</label><select id="input_device"></select></div>
+      <div class="field"><label>🔊 Saída p/ reunião (cabo)</label><select id="output_device"></select></div>
+      <div class="field"><label>🎧 Monitor (ouvir a outra pessoa)</label><select id="monitor_device"></select></div>
+      <div class="field"><label>🗣️ Sua voz</label><select id="speaker"></select></div>
+      <div class="field"><label>👤 Voz da outra pessoa</label><select id="peer_voice"></select></div>
+      <div class="field"><label>Eu falo</label><select id="my_language"></select></div>
+      <div class="field"><label>Traduzir minha fala p/</label><select id="target_language"></select></div>
+      <div class="field"><label>A outra pessoa fala</label><select id="peer_language"></select></div>
+      <div class="field"><label>Entrada da outra pessoa</label><select id="incoming_mode"></select></div>
+    </div>
+
+    <div class="swap-wrap" id="swapWrap">
+      <button class="swap" id="swap">
+        🟢 TRADUÇÃO ATIVA
+        <span class="sub" id="swapSub">clique ou tecle F8 para passar ao áudio original</span>
+      </button>
+    </div>
+
+    <div class="feed" id="feed">
+      <div class="empty" id="empty">Configure acima e clique em <b>Iniciar</b>. As falas aparecem aqui ao vivo.</div>
+    </div>
   </main>
 
   <script>
-    const dot = document.getElementById('dot');
-    const statusText = document.getElementById('statusText');
-    const toggle = document.getElementById('toggle');
-    const langSel = document.getElementById('lang');
-    const feed = document.getElementById('feed');
-    const empty = document.getElementById('empty');
-    let running = false;
+    const $ = (id) => document.getElementById(id);
+    const LANGS = { pt: "Português", en: "Inglês", es: "Espanhol", fr: "Francês", it: "Italiano" };
+    const MODES = { audio_caption: "Áudio + legenda", caption: "Só legenda", audio: "Só áudio" };
+    let running = false, translating = true, hotkey = "F8";
 
-    const LANGS = { en:'EN', pt:'PT', es:'ES', fr:'FR', it:'IT' };
+    function setStatus(s) {
+      $("dot").className = "dot" + (s === "on" ? " on" : s === "loading" ? " loading" : "");
+      $("statusText").textContent =
+        { on: "ao vivo", loading: "carregando modelos…", off: "parado", conn: "conectando…" }[s] || s;
+    }
+    function opt(value, label, selected) {
+      const o = document.createElement("option");
+      o.value = value; o.textContent = label; if (selected) o.selected = true; return o;
+    }
+    function fillDevices(sel, list, current) {
+      sel.innerHTML = "";
+      sel.appendChild(opt("", "— padrão do sistema —", current == null));
+      list.forEach((d) => sel.appendChild(opt(d.index, `[${d.index}] ${d.name}`, d.index === current)));
+    }
+    function fillOptions(sel, items, labels, current) {
+      sel.innerHTML = "";
+      items.forEach((v) => sel.appendChild(opt(v, labels ? labels[v] || v : v, v === current)));
+    }
 
-    function setStatus(state) {
-      dot.className = 'dot' + (state === 'on' ? ' on' : state === 'loading' ? ' loading' : '');
-      statusText.textContent = { on:'ao vivo', loading:'carregando modelos…', off:'parado', conn:'conectando…' }[state] || state;
+    async function init() {
+      const [devs, conf] = await Promise.all([
+        fetch("/api/devices").then((r) => r.json()),
+        fetch("/api/config").then((r) => r.json()),
+      ]);
+      const c = conf.current;
+      hotkey = (c.hotkey || "<f8>").replace(/[<>]/g, "").toUpperCase();
+      fillDevices($("input_device"), devs.inputs, c.input_device);
+      fillDevices($("output_device"), devs.outputs, c.output_device);
+      fillDevices($("monitor_device"), devs.outputs, c.monitor_device);
+      fillOptions($("speaker"), conf.voices, null, c.speaker);
+      fillOptions($("peer_voice"), conf.voices, null, c.peer_voice);
+      fillOptions($("my_language"), conf.languages, LANGS, c.my_language);
+      fillOptions($("target_language"), conf.languages, LANGS, c.target_language);
+      fillOptions($("peer_language"), conf.languages, LANGS, c.peer_language);
+      fillOptions($("incoming_mode"), conf.incoming_modes, MODES, c.incoming_mode);
+      $("swapSub").textContent = `clique ou tecle ${hotkey} para alternar`;
+    }
+
+    function gatherConfig() {
+      const num = (v) => (v === "" ? null : Number(v));
+      return {
+        input_device: num($("input_device").value),
+        output_device: num($("output_device").value),
+        monitor_device: num($("monitor_device").value),
+        speaker: $("speaker").value,
+        peer_voice: $("peer_voice").value,
+        my_language: $("my_language").value,
+        target_language: $("target_language").value,
+        peer_language: $("peer_language").value,
+        incoming_mode: $("incoming_mode").value,
+      };
     }
 
     function setRunning(on) {
       running = on;
-      toggle.textContent = on ? 'Parar' : 'Iniciar';
-      toggle.className = on ? 'stop' : 'primary';
-      toggle.disabled = false;
-      langSel.disabled = on;
-      setStatus(on ? 'on' : 'off');
+      $("toggleRun").textContent = on ? "Parar" : "Iniciar";
+      $("toggleRun").className = on ? "stop" : "primary";
+      $("toggleRun").disabled = false;
+      $("settings").style.opacity = on ? ".5" : "1";
+      $("settings").style.pointerEvents = on ? "none" : "auto";
+      $("swapWrap").className = "swap-wrap" + (on ? " show" : "");
+      setStatus(on ? "on" : "off");
+    }
+    function setTranslating(on) {
+      translating = on;
+      const b = $("swap");
+      b.className = "swap" + (on ? "" : " original");
+      b.firstChild.textContent = on ? "🟢 TRADUÇÃO ATIVA" : "🟡 ÁUDIO ORIGINAL";
     }
 
-    function addCard(ev) {
-      if (empty) empty.remove();
-      const t = ev.timings || {};
-      const card = document.createElement('div');
-      card.className = 'card';
+    function addCaption(m) {
+      $("empty")?.remove();
+      const t = m.timings || {};
+      const you = m.direction === "out";
+      const card = document.createElement("div");
+      card.className = "card " + (you ? "you" : "other");
       card.innerHTML = `
-        <div class="src"><span class="lang">${LANGS[ev.src_lang]||ev.src_lang||''}</span> ${escapeHtml(ev.source)}</div>
-        <div class="tgt"><span class="lang">${LANGS[ev.tgt_lang]||ev.tgt_lang||''}</span> ${escapeHtml(ev.translation)}</div>
-        <div class="meta">
+        <div class="who">${you ? "🗣️ você" : "👤 outra pessoa"}</div>
+        <div class="src">${esc(m.source)}</div>
+        <div class="tgt">${esc(m.translation)}</div>
+        <div class="badges">
           <span class="badge">ASR ${fmt(t.asr)}</span>
           <span class="badge">trad ${fmt(t.mt)}</span>
-          <span class="badge">TTS ${fmt(t.tts)}</span>
-          <span class="badge">total ${fmt(t.total)}</span>
         </div>`;
-      feed.appendChild(card);
-      feed.scrollTop = feed.scrollHeight;
+      $("feed").appendChild(card);
+      $("feed").scrollTop = $("feed").scrollHeight;
     }
-    const fmt = (x) => (x == null ? '—' : x.toFixed(2) + 's');
-    const escapeHtml = (s) => (s||'').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+    const fmt = (x) => (x == null ? "—" : x.toFixed(2) + "s");
+    const esc = (s) => (s || "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 
     const ws = new WebSocket(`ws://${location.host}/ws`);
-    ws.onopen = () => setStatus('off');
-    ws.onclose = () => { setStatus('conn'); toggle.disabled = true; };
+    ws.onopen = () => setStatus("off");
+    ws.onclose = () => { setStatus("conn"); $("toggleRun").disabled = true; };
     ws.onmessage = (e) => {
       const m = JSON.parse(e.data);
-      if (m.type === 'state') {
-        if (m.target) langSel.value = m.target;
-        if (!m.has_voice) statusText.textContent = 'sem voz definida (configure tts.voice_reference)';
-        setRunning(!!m.running);
-        toggle.disabled = false;
-      } else if (m.type === 'status') {
-        if (m.loading) { setStatus('loading'); toggle.disabled = true; }
+      if (m.type === "status") {
+        if (m.loading) { setStatus("loading"); $("toggleRun").disabled = true; }
         if (m.running !== undefined) setRunning(m.running);
-      } else if (m.type === 'utterance') {
-        addCard(m);
+        if (m.translating !== undefined) setTranslating(m.translating);
+      } else if (m.type === "toggle") {
+        setTranslating(m.translating);
+      } else if (m.type === "caption") {
+        addCaption(m);
       }
     };
 
-    toggle.onclick = () => {
-      if (running) {
-        ws.send(JSON.stringify({ action: 'stop' }));
-      } else {
-        toggle.disabled = true;
-        ws.send(JSON.stringify({ action: 'start', target: langSel.value }));
-      }
+    $("toggleRun").onclick = () => {
+      if (running) ws.send(JSON.stringify({ action: "stop" }));
+      else { $("toggleRun").disabled = true; ws.send(JSON.stringify({ action: "start", config: gatherConfig() })); }
     };
+    $("swap").onclick = () => { if (running) ws.send(JSON.stringify({ action: "toggle" })); };
+
+    init();
   </script>
 </body>
 </html>
